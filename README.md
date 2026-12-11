@@ -1,113 +1,79 @@
-# RAG Chatbot — SimplyFI Softech India Pvt. Ltd.
+# Lattice — Dataset AI
 
-A modular Retrieval-Augmented Generation (RAG) chatbot starter for the **AI/ML Trainee assignment**. Upload PDF or TXT documents, index their chunks, ask questions, and inspect the retrieved source passages used to ground each answer.
+A Streamlit workspace for asking questions about CSV and JSON datasets. It cleans uploaded
+records, embeds each valid record with Sentence Transformers, indexes the vectors in FAISS,
+retrieves the actual closest rows, and sends only those rows and the user's question to a
+configured LLM provider. Answers expose source IDs and measured cosine similarity scores.
 
-## Architecture
+## Requirements
 
-```text
-PDF / TXT files
-      │
-      ▼
-Load & clean text (pypdf / UTF-8)
-      │
-      ▼
-Recursive chunking ──► Sentence-Transformers embeddings
-                              │
-                              ▼
-                    FAISS cosine-similarity index
-                              │
-Question ──► embed ──► top-k relevant chunks
-                              │
-                              ▼
-           Grounded prompt ──► OpenAI chat completion
-                              │
-                              ▼
-     Answer with source citations + visible source chunks
+- Python 3.10 or newer
+- A Groq API key, a Hugging Face Inference API token, or a running local Ollama service
+- Internet access on first run to install dependencies and download the embedding model
+
+## Install and run
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-## Tech stack
+Edit `.env` to configure the provider you plan to use. For Ollama, install and start Ollama
+separately, pull the model you select in Model Settings, and keep `OLLAMA_BASE_URL` pointed
+at its API. Do not commit `.env` or paste credentials into the UI.
 
-- Python 3.10+
-- Streamlit for the interactive web application
-- pypdf for PDF text extraction; built-in UTF-8 handling for TXT
-- `sentence-transformers/all-MiniLM-L6-v2` for local embeddings
-- FAISS CPU for in-memory vector search, with optional local persistence
-- OpenAI Chat Completions for answer generation
-- pytest for focused pipeline tests
-
-## Repository layout
-
-```text
-rag-chatbot-simplyfi/
-├── .env.example
-├── .gitignore
-├── README.md
-├── requirements.txt
-├── app.py
-├── data/
-│   └── sample_docs/
-│       └── README.md
-├── src/
-│   ├── __init__.py
-│   ├── generator.py
-│   ├── ingest.py
-│   └── retriever.py
-└── tests/
-    └── test_pipeline.py
-```
-
-## Setup
-
-Python 3.10 or later is required. From a terminal, run:
-
-```bash
-git clone https://github.com/Saivenkat2005/rag-chatbot-simplyfi.git && cd rag-chatbot-simplyfi
-python -m venv .venv
-# Activate the environment: source .venv/bin/activate (macOS/Linux)
-# or .venv\Scripts\activate (Windows)
-pip install -r requirements.txt
-cp .env.example .env
+```powershell
 streamlit run app.py
 ```
 
-On Windows, copy the environment template with `copy .env.example .env`. The embedding model is downloaded by Sentence-Transformers the first time documents are indexed. Add a valid OpenAI API key to `.env` to generate answers; document upload and retrieval can still be explored without it.
+Open the local URL printed by Streamlit, upload a CSV or JSON dataset in **Dataset Explorer**,
+wait for the Sentence Transformer embeddings and FAISS index to finish, then ask questions in
+**Chat**. `data/sample_dataset.csv` can be used to try the workflow. Uploaded files are not
+silently preloaded.
 
-## Environment variables
+## RAG and data handling
 
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `OPENAI_API_KEY` | For answer generation | — | OpenAI API key; never commit this value. |
-| `OPENAI_MODEL` | No | `gpt-4o-mini` | Chat completion model name. |
-| `EMBEDDING_MODEL` | No | `sentence-transformers/all-MiniLM-L6-v2` | Hugging Face sentence-transformer model. |
-| `CHUNK_SIZE` | No | `1000` | Maximum chunk size in characters. |
-| `CHUNK_OVERLAP` | No | `150` | Character overlap between adjacent chunks. |
-| `TOP_K` | No | `4` | Maximum number of passages retrieved per question. |
-| `SIMILARITY_THRESHOLD` | No | `0.15` | Minimum cosine similarity for a passage to be used. |
+- CSV files and JSON objects/arrays of records are parsed with Pandas.
+- Whitespace-only cells count as missing values; fully empty rows (including blank CSV rows) and duplicate rows are
+  excluded. Partial rows remain, and missing fields are omitted from their searchable text.
+- Source IDs preserve original positions (`row-N` for CSV, `record-N` for JSON).
+- Each remaining row is embedded locally with the configured Sentence Transformer and
+  indexed in FAISS `IndexFlatIP` using normalized vectors (cosine similarity).
+- The configured Top-K records above the similarity threshold, and no other dataset rows,
+  form the LLM context. If no rows meet the threshold, the app returns exactly:
+  `I could not find this information in the provided dataset.`
+- Provider secrets are read from `.env`/environment variables and are not rendered in the UI.
+- Dataset, index, conversations, and query analytics live in Streamlit session memory.
+  They are not persisted across server restarts.
 
-## Usage
+The prompt requires abstention and citations, but LLMs can fail to follow instructions.
+For high-stakes use, review the retrieved source cards and independently validate outputs.
 
-1. Start the app with `streamlit run app.py`.
-2. Upload one or more `.pdf` or `.txt` files in the sidebar and select **Index documents**.
-3. Ask a question in the chat box. The app retrieves relevant passages and asks the configured OpenAI model to answer only from those passages.
-4. Expand **Retrieved source chunks** below an answer to inspect the evidence and its document/page attribution.
+## Providers
 
-For direct use in Python, `src.ingest.load_documents()` loads and chunks files, `src.retriever.VectorStore` indexes and searches them, and `src.generator.generate_answer()` produces a cited answer.
+| Provider | Credential / service | Default model |
+|---|---|---|
+| Groq | `GROQ_API_KEY` | `llama-3.3-70b-versatile` |
+| Ollama | Local API at `OLLAMA_BASE_URL` | `llama3.2` |
+| Hugging Face | `HUGGINGFACEHUB_API_TOKEN` | `Qwen/Qwen2.5-72B-Instruct` |
 
-## Evaluation notes and limitations
+Model names can be changed in Model Settings. Hugging Face model access and provider model
+availability depend on your account and service configuration.
 
-- The answer prompt explicitly instructs the model to treat retrieved text as untrusted evidence, avoid unsupported claims, and cite evidence using `[1]`, `[2]`, etc. If retrieval finds no passage above the configured threshold, generation is skipped and the user is told that the indexed documents do not contain a relevant answer.
-- Citations identify the source file and chunk (and PDF page where available); they are not a guarantee of factual correctness. Evaluate retrieval separately from generation using representative questions, expected source passages, and a held-out set of documents. Track retrieval precision/recall, answer faithfulness, citation correctness, and latency.
-- Embeddings are generated locally. Prompts and retrieved text are sent to the configured OpenAI API when a question is answered. Do not upload sensitive documents unless permitted by your data-handling policy.
-- The starter keeps its index in memory in the Streamlit session. `VectorStore.save()` and `VectorStore.load()` are provided for optional local FAISS persistence; local index files are ignored by git.
-- Scanned/image-only PDFs need OCR, which is intentionally outside this starter's scope. PDF extraction reports empty documents rather than silently indexing them.
-- This project is an educational assignment starter, not a production deployment. Add authentication, upload limits, observability, rate limiting, and durable storage before exposing it to untrusted users.
+## Tests and live evaluation
 
-## Run tests
+Run the local unit tests:
 
-```bash
-pytest -q
+```powershell
+python -m pytest -q
 ```
 
-## Assignment
-
-**SimplyFI Softech India Pvt. Ltd. | Bangalore | AI/ML Trainee**
+`tests/evaluation_cases.json` contains ten expected-answer/source cases, including an
+out-of-dataset question. To record **actual** answers and grounding checks, upload
+`data/sample_dataset.csv`, configure a working LLM provider, then run **Evaluation →
+Run 10 live evaluations**. The app creates and downloads `evaluation-results.json` from
+real retrieval scores and provider responses; it does not claim answers or scores before
+the evaluation has run. The embedding model and Python packages are downloaded/installed
+at runtime and may require additional disk space.

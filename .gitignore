@@ -1,28 +1,13 @@
-# Environment and Python
 .env
+.env.*
+!.env.example
 .venv/
 venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# Build and packaging
-build/
-dist/
-*.egg-info/
-
-# Local vector indexes and model caches
-vector_store/
-faiss.index
-chunks.json
-.cache/
-
-# Temporary uploads and editor/OS files
-uploads/
-*.pdf.tmp
-*.txt.tmp
+.streamlit/secrets.toml
 .DS_Store
-.idea/
-.vscode/
+Thumbs.db
+node_modules/
+.github/modernize/

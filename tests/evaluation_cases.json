@@ -1,0 +1,72 @@
+[
+  {
+    "id": "eval-01",
+    "question": "What is the price of the Orion 2P Tent?",
+    "expected_answer": "249",
+    "expected_source": "row-2",
+    "unsupported": false
+  },
+  {
+    "id": "eval-02",
+    "question": "What material is the Orion 2P Tent made from?",
+    "expected_answer": "Ripstop nylon",
+    "expected_source": "row-2",
+    "unsupported": false
+  },
+  {
+    "id": "eval-03",
+    "question": "How many people can fit in the Summit 4P Tent?",
+    "expected_answer": "4 people",
+    "expected_source": "row-3",
+    "unsupported": false
+  },
+  {
+    "id": "eval-04",
+    "question": "What is the warranty for the Alpine 45L Pack?",
+    "expected_answer": "lifetime",
+    "expected_source": "row-5",
+    "unsupported": false
+  },
+  {
+    "id": "eval-05",
+    "question": "How much does the Trail 20L Pack weigh?",
+    "expected_answer": "0.7 kg",
+    "expected_source": "row-4",
+    "unsupported": false
+  },
+  {
+    "id": "eval-06",
+    "question": "What temperature is the Ember Sleeping Bag rated for?",
+    "expected_answer": "0 degrees F",
+    "expected_source": "row-6",
+    "unsupported": false
+  },
+  {
+    "id": "eval-07",
+    "question": "What is the Glacier Quilt insulation made of?",
+    "expected_answer": "Recycled synthetic insulation",
+    "expected_source": "row-7",
+    "unsupported": false
+  },
+  {
+    "id": "eval-08",
+    "question": "What material is used for the Pioneer Stove?",
+    "expected_answer": "Titanium",
+    "expected_source": "row-8",
+    "unsupported": false
+  },
+  {
+    "id": "eval-09",
+    "question": "How much does the Cascade Water Filter cost?",
+    "expected_answer": "49",
+    "expected_source": "row-11",
+    "unsupported": false
+  },
+  {
+    "id": "eval-10",
+    "question": "Does the dataset list a satellite phone?",
+    "expected_answer": "I could not find this information in the provided dataset.",
+    "expected_source": null,
+    "unsupported": true
+  }
+]
