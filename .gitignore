@@ -1,0 +1,28 @@
+# Environment and Python
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build and packaging
+build/
+dist/
+*.egg-info/
+
+# Local vector indexes and model caches
+vector_store/
+faiss.index
+chunks.json
+.cache/
+
+# Temporary uploads and editor/OS files
+uploads/
+*.pdf.tmp
+*.txt.tmp
+.DS_Store
+.idea/
+.vscode/
