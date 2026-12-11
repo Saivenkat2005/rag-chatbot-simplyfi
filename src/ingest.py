@@ -38,7 +38,7 @@ def clean_text(text: str) -> str:
 
 
 def _recursive_split(text: str, separators: Sequence[str], chunk_size: int) -> list[str]:
-    """Split long text using progressively finer natural-language boundaries."""
+    """Split long text by natural boundaries while retaining every character."""
     if len(text) <= chunk_size:
         return [text] if text else []
 
@@ -50,8 +50,10 @@ def _recursive_split(text: str, separators: Sequence[str], chunk_size: int) -> l
         return [text[start : start + chunk_size] for start in range(0, len(text), chunk_size)]
 
     separator = separators[separator_index]
+    raw_parts = text.split(separator)
     pieces: list[str] = []
-    for piece in text.split(separator):
+    for index, part in enumerate(raw_parts):
+        piece = part + (separator if index < len(raw_parts) - 1 else "")
         if not piece:
             continue
         if len(piece) > chunk_size:
@@ -62,9 +64,8 @@ def _recursive_split(text: str, separators: Sequence[str], chunk_size: int) -> l
     merged: list[str] = []
     current = ""
     for piece in pieces:
-        candidate = f"{current}{separator if current else ''}{piece}"
-        if len(candidate) <= chunk_size:
-            current = candidate
+        if len(current) + len(piece) <= chunk_size:
+            current += piece
         else:
             if current:
                 merged.append(current)
@@ -85,16 +86,15 @@ def split_text(text: str, chunk_size: int = 1000, chunk_overlap: int = 150) -> l
     if not normalized:
         return []
 
-    chunks = _recursive_split(normalized, ("\n\n", "\n", ". ", " "), chunk_size)
+    base_size = chunk_size - chunk_overlap
+    chunks = _recursive_split(normalized, ("\n\n", "\n", ". ", " "), base_size)
     if chunk_overlap == 0 or len(chunks) < 2:
         return chunks
 
-    overlapped = [chunks[0]]
-    for chunk in chunks[1:]:
-        previous_tail = overlapped[-1][-chunk_overlap:]
-        available = chunk_size - len(previous_tail)
-        overlapped.append(f"{previous_tail}{chunk[:available]}")
-    return overlapped
+    return [chunks[0]] + [
+        f"{previous[-chunk_overlap:]}{chunk}"
+        for previous, chunk in zip(chunks, chunks[1:])
+    ]
 
 
 def chunk_text(

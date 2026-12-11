@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from src.ingest import TextChunk, split_text
+from src.ingest import TextChunk, clean_text, split_text
 from src.retriever import VectorStore
 
 
@@ -24,13 +24,15 @@ class TinyEmbeddings:
         return np.asarray(vectors, dtype=np.float32)
 
 
-def test_split_text_respects_size_and_overlap() -> None:
+def test_split_text_respects_size_overlap_and_preserves_content() -> None:
     text = "First paragraph has several words.\n\nSecond paragraph has several more words."
     chunks = split_text(text, chunk_size=32, chunk_overlap=5)
 
     assert len(chunks) > 1
     assert all(0 < len(chunk) <= 32 for chunk in chunks)
-    assert chunks[1][:5] == chunks[0][-5:]
+    assert all(current[:5] == previous[-5:] for previous, current in zip(chunks, chunks[1:]))
+    rebuilt = chunks[0] + "".join(chunk[5:] for chunk in chunks[1:])
+    assert rebuilt == clean_text(text)
 
 
 def test_vector_store_returns_most_similar_chunk() -> None:
