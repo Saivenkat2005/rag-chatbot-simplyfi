@@ -9,9 +9,22 @@ from pathlib import Path
 import streamlit as st
 from dotenv import load_dotenv
 
-from src.generator import NoRelevantContextError, generate_answer
+from src.generator import generate_answer
 from src.ingest import SentenceTransformerEmbeddings, load_documents
 from src.retriever import RetrievedChunk, VectorStore
+
+
+def _show_sources(sources: list[RetrievedChunk]) -> None:
+    """Render retrieval evidence with source attribution and similarity."""
+    for index, result in enumerate(sources, start=1):
+        chunk = result.chunk
+        page = f", page {chunk.page}" if chunk.page is not None else ""
+        st.markdown(
+            f"**[{index}] {chunk.source}{page}, chunk {chunk.chunk_index}** "
+            f"(similarity {result.score:.3f})"
+        )
+        st.write(chunk.text)
+
 
 load_dotenv()
 st.set_page_config(page_title="SimplyFI RAG Chatbot", page_icon="📚", layout="wide")
@@ -99,15 +112,3 @@ if question:
             st.error(str(exc))
         except Exception as exc:
             st.error(f"Question answering failed: {exc}")
-
-
-def _show_sources(sources: list[RetrievedChunk]) -> None:
-    """Render retrieval evidence with source attribution and similarity."""
-    for index, result in enumerate(sources, start=1):
-        chunk = result.chunk
-        page = f", page {chunk.page}" if chunk.page is not None else ""
-        st.markdown(
-            f"**[{index}] {chunk.source}{page}, chunk {chunk.chunk_index}** "
-            f"(similarity {result.score:.3f})"
-        )
-        st.write(chunk.text)
